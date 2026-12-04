@@ -8,6 +8,8 @@ use App\Http\Controllers\Api\MedicineController;
 use App\Http\Controllers\Api\ProfileController;
 use App\Http\Controllers\Api\AddressController;
 use App\Http\Controllers\Api\FamilyMemberController;
+use App\Http\Controllers\Api\PharmacistOrderController;
+use App\Http\Controllers\Api\OrderController;
 
 // Public Routes
 Route::post('/register', [AuthController::class, 'register']);
@@ -27,6 +29,15 @@ Route::post('/admin/login', [AdminAuthController::class, 'adminLogin']);
 
 // Protected Routes
 Route::middleware('auth:sanctum')->group(function () {
+
+
+    Route::get('/orders', [OrderController::class, 'index']);
+    Route::post('/orders', [OrderController::class, 'store']);
+    Route::get('/orders/{id}', [OrderController::class, 'show']);
+    Route::post('/orders/{id}/cancel', [OrderController::class, 'cancel']);
+
+
+
     Route::get('/me', [ProfileController::class, 'show']);
     Route::put('/me', [ProfileController::class, 'update']);
     Route::put('/me/password', [ProfileController::class, 'updatePassword']);
@@ -64,7 +75,12 @@ Route::patch('/family-members/{familyMember}/notify', [FamilyMemberController::c
         Route::post('/medicines', [MedicineController::class, 'store']);
         Route::put('/medicines/{medicine}', [MedicineController::class, 'update']);
         Route::delete('/medicines/{medicine}', [MedicineController::class, 'destroy']);
-    });
+//pharmacist
+        Route::get('/pharmacist/orders', [PharmacistOrderController::class, 'index']);
+        Route::patch('/pharmacist/orders/{id}/confirm', [PharmacistOrderController::class, 'confirm']);
+        Route::patch('/pharmacist/orders/{id}/prepare', [PharmacistOrderController::class, 'prepare']);
+        Route::patch('/pharmacist/orders/{id}/assign', [PharmacistOrderController::class, 'assign']);
+        });
 
    
     // Delivery Routes
@@ -78,6 +94,15 @@ Route::patch('/family-members/{familyMember}/notify', [FamilyMemberController::c
 
     // User Routes
     Route::middleware('role:user')->group(function () {
+        Route::middleware('auth:sanctum')->group(function () {
+
+    // Route::get('/orders', [OrderController::class, 'index']);
+    // Route::post('/orders', [OrderController::class, 'store']);
+    // Route::get('/orders/{id}', [OrderController::class, 'show']);
+    // Route::post('/orders/{id}/cancel', [OrderController::class, 'cancel']);
+
+});
+
         Route::get('/user/dashboard', function () {
             return response()->json([
                 'message' => 'Welcome User'
