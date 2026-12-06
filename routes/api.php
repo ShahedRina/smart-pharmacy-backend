@@ -1,3 +1,4 @@
+
 <?php
 
 use Illuminate\Support\Facades\Route;
@@ -8,14 +9,14 @@ use App\Http\Controllers\Api\MedicineController;
 use App\Http\Controllers\Api\ProfileController;
 use App\Http\Controllers\Api\AddressController;
 use App\Http\Controllers\Api\FamilyMemberController;
-use App\Http\Controllers\Api\PrescriptionController;
+use App\Http\Controllers\Api\PharmacistOrderController;
 use App\Http\Controllers\Api\OrderController;
 
 // Public Routes
 Route::post('/register', [AuthController::class, 'register']);
 Route::post('/login', [AuthController::class, 'login']);
-// Public Categories Routes
 
+// Public Categories Routes
 Route::get('/categories', [CategoryController::class, 'index']);
 Route::get('/categories/{category}', [CategoryController::class, 'show']);
 
@@ -26,55 +27,38 @@ Route::get('/medicines/{medicine}', [MedicineController::class, 'show']);
 // Admin Login - بدون Token
 Route::post('/admin/login', [AdminAuthController::class, 'adminLogin']);
 
-
 // Protected Routes
 Route::middleware('auth:sanctum')->group(function () {
 
-// Pharmacist Routes
-Route::middleware('is_admin')
-    ->prefix('pharmacist')
-    ->group(function () {
-Route::patch('/prescriptions/{id}/review', [PrescriptionController::class,'review']);
-        Route::get('/prescriptions', [ PrescriptionController::class,'pharmacistIndex' ]);
+    // Customer Orders Routes
+    Route::get('/orders', [OrderController::class, 'index']);
+    Route::post('/orders', [OrderController::class, 'store']);
+    Route::get('/orders/{id}', [OrderController::class, 'show']);
+    Route::post('/orders/{id}/cancel', [OrderController::class, 'cancel']);
 
-    });
-
+    // Profile Routes
     Route::get('/me', [ProfileController::class, 'show']);
     Route::put('/me', [ProfileController::class, 'update']);
     Route::put('/me/password', [ProfileController::class, 'updatePassword']);
-    //address
+
+    // Address Routes
     Route::get('/addresses', [AddressController::class, 'index']);
     Route::post('/addresses', [AddressController::class, 'store']);
     Route::put('/addresses/{address}', [AddressController::class, 'update']);
-    Route::delete('/addresses/{address}', [AddressController::class, 'destroy']);  
-    Route::patch( '/addresses/{address}/default',[AddressController::class, 'setDefault']
-); 
-// Family Members Routes
-Route::get('/family-members', [FamilyMemberController::class, 'index']);
-Route::post('/family-members', [FamilyMemberController::class, 'store']);
-Route::get('/family-members/{familyMember}', [FamilyMemberController::class, 'show']);
-Route::put('/family-members/{familyMember}', [FamilyMemberController::class, 'update']);
-Route::delete('/family-members/{familyMember}', [FamilyMemberController::class, 'destroy']);
-Route::post('/family-members/{familyMember}/link', [FamilyMemberController::class, 'link']);
-Route::patch('/family-members/{familyMember}/notify', [FamilyMemberController::class, 'notify']);
-// Prescriptions Routes
-Route::post('/prescriptions', [PrescriptionController::class, 'store']);
-Route::get('/prescriptions', [PrescriptionController::class, 'index']);
-Route::get('/prescriptions/{id}', [PrescriptionController::class, 'show']); 
+    Route::delete('/addresses/{address}', [AddressController::class, 'destroy']);
+    Route::patch('/addresses/{address}/default', [AddressController::class, 'setDefault']);
 
-      // Orders
-    Route::post('/orders', [OrderController::class, 'store']);
-    Route::get('/orders', [OrderController::class, 'index']);
-    Route::get('/orders/{id}', [OrderController::class, 'show']);
-    Route::post('/orders/{id}/cancel', [OrderController::class, 'cancel']);
-    Route::get('/orders/{id}/history', [OrderController::class, 'history']);
+    // Family Members Routes
+    Route::get('/family-members', [FamilyMemberController::class, 'index']);
+    Route::post('/family-members', [FamilyMemberController::class, 'store']);
+    Route::get('/family-members/{familyMember}', [FamilyMemberController::class, 'show']);
+    Route::put('/family-members/{familyMember}', [FamilyMemberController::class, 'update']);
+    Route::delete('/family-members/{familyMember}', [FamilyMemberController::class, 'destroy']);
+    Route::post('/family-members/{familyMember}/link', [FamilyMemberController::class, 'link']);
+    Route::patch('/family-members/{familyMember}/notify', [FamilyMemberController::class, 'notify']);
 
-
-
-
-// Admin Routes
+    // Admin Routes
     Route::middleware('is_admin')->prefix('admin')->group(function () {
-        
 
         Route::post('/admins', [AdminAuthController::class, 'createAdmin']);
         Route::post('/delivery', [AdminAuthController::class, 'createDelivery']);
@@ -89,11 +73,14 @@ Route::get('/prescriptions/{id}', [PrescriptionController::class, 'show']);
         Route::post('/medicines', [MedicineController::class, 'store']);
         Route::put('/medicines/{medicine}', [MedicineController::class, 'update']);
         Route::delete('/medicines/{medicine}', [MedicineController::class, 'destroy']);
-       
-        
+
+        // Pharmacist Orders
+        Route::get('/pharmacist/orders', [PharmacistOrderController::class, 'index']);
+        Route::patch('/pharmacist/orders/{id}/confirm', [PharmacistOrderController::class, 'confirm']);
+        Route::patch('/pharmacist/orders/{id}/prepare', [PharmacistOrderController::class, 'prepare']);
+        Route::patch('/pharmacist/orders/{id}/assign', [PharmacistOrderController::class, 'assign']);
     });
 
-   
     // Delivery Routes
     Route::middleware('role:delivery')->group(function () {
         Route::get('/delivery/dashboard', function () {
@@ -111,4 +98,5 @@ Route::get('/prescriptions/{id}', [PrescriptionController::class, 'show']);
             ]);
         });
     });
+
 });
