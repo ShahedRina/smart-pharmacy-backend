@@ -11,7 +11,7 @@ use App\Http\Controllers\Api\AddressController;
 use App\Http\Controllers\Api\FamilyMemberController;
 use App\Http\Controllers\Api\PharmacistOrderController;
 use App\Http\Controllers\Api\OrderController;
-
+use App\Http\Controllers\Api\DeliveryController;
 // Public Routes
 Route::post('/register', [AuthController::class, 'register']);
 Route::post('/login', [AuthController::class, 'login']);
@@ -81,14 +81,17 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::patch('/pharmacist/orders/{id}/assign', [PharmacistOrderController::class, 'assign']);
     });
 
-    // Delivery Routes
-    Route::middleware('role:delivery')->group(function () {
-        Route::get('/delivery/dashboard', function () {
-            return response()->json([
-                'message' => 'Welcome Delivery'
-            ]);
-        });
-    });
+// Delivery Routes
+// Delivery Routes
+Route::middleware('role:delivery')->group(function () {
+
+    Route::get('/delivery/orders', [DeliveryController::class, 'index']);
+
+    Route::patch('/delivery/orders/{id}/pickup', [DeliveryController::class, 'pickup']);
+
+    Route::post('/delivery/orders/{id}/deliver', [DeliveryController::class, 'deliver']);
+
+});
 
     // User Routes
     Route::middleware('role:user')->group(function () {
