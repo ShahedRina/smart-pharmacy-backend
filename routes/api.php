@@ -12,6 +12,7 @@ use App\Http\Controllers\Api\FamilyMemberController;
 use App\Http\Controllers\Api\PharmacistOrderController;
 use App\Http\Controllers\Api\OrderController;
 use App\Http\Controllers\Api\DeliveryController;
+use App\Http\Controllers\Api\PaymentController;
 // Public Routes
 Route::post('/register', [AuthController::class, 'register']);
 Route::post('/login', [AuthController::class, 'login']);
@@ -35,6 +36,11 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/orders', [OrderController::class, 'store']);
     Route::get('/orders/{id}', [OrderController::class, 'show']);
     Route::post('/orders/{id}/cancel', [OrderController::class, 'cancel']);
+    Route::post( '/orders/{id}/payments', [OrderController::class, 'createPayment']);
+    Route::get(
+    '/orders/{id}/payment',
+    [OrderController::class, 'showPayment']
+);
 
     // Profile Routes
     Route::get('/me', [ProfileController::class, 'show']);
@@ -61,7 +67,15 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::middleware('is_admin')->prefix('admin')->group(function () {
 
         Route::post('/admins', [AdminAuthController::class, 'createAdmin']);
+        // Admin - Delivery Management
+        Route::put('/admin/delivery/{id}', [AdminAuthController::class, 'updateDelivery']);
+        Route::delete('/admin/delivery/{id}', [AdminAuthController::class, 'deleteDelivery']);
         Route::post('/delivery', [AdminAuthController::class, 'createDelivery']);
+        Route::get('/admin/delivery', [AdminAuthController::class, 'getDeliveries']);
+
+        // Admin - Users Management
+Route::get('/admin/users', [AdminAuthController::class, 'getUsers']);
+        
         Route::post('/logout', [AdminAuthController::class, 'adminLogout']);
 
         // Categories Management
@@ -79,9 +93,11 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::patch('/pharmacist/orders/{id}/confirm', [PharmacistOrderController::class, 'confirm']);
         Route::patch('/pharmacist/orders/{id}/prepare', [PharmacistOrderController::class, 'prepare']);
         Route::patch('/pharmacist/orders/{id}/assign', [PharmacistOrderController::class, 'assign']);
+
+        Route::get('/payments', [PaymentController::class, 'index']);
     });
 
-// Delivery Routes
+
 // Delivery Routes
 Route::middleware('role:delivery')->group(function () {
 
@@ -95,11 +111,9 @@ Route::middleware('role:delivery')->group(function () {
 
     // User Routes
     Route::middleware('role:user')->group(function () {
-        Route::get('/user/dashboard', function () {
-            return response()->json([
-                'message' => 'Welcome User'
-            ]);
-        });
+   
+       
+        Route::patch('/delivery/orders/{id}/collect', [DeliveryController::class, 'collect']);
     });
 
 });

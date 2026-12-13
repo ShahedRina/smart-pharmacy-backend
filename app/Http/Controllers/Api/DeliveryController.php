@@ -7,6 +7,7 @@ use App\Models\Order;
 use App\Services\OrderStatusService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use App\Models\Payment;
 
 class DeliveryController extends Controller
 {
@@ -133,4 +134,62 @@ class DeliveryController extends Controller
             ], 200);
         });
     }
+
+
+    // PAY-4: Confirm cash collection by delivery agent
+    public function collect(Request $request, int $id)
+    {
+        $user = $request->user();
+
+        if (!$user) {
+            abort(401, 'Unauthenticated.');
+        }
+
+        return DB::transaction(function () use ($user, $id) {
+
+            // Lock the order while processing the collection
+            $order = Order::where('delivery_agent_id', $user->id)
+                ->lockForUpdate()
+                ->findOrFail($id);
+
+            $payment = Payment::where('order_id', $order->id)
+                ->lockForUpdate()
+                ->first();
+
+            if (!$payment) {
+                return response()->json([
+                    'message' => 'No payment found for this order.',
+                ], 404);
+            }
+
+            if ($payment->method !== 'cash') {
+                return response()->json([
+                    'message' => 'This payment is not cash.',
+                ], 422);
+            }
+
+            if ($payment->status === 'paid') {
+                return response()->json([
+                    'message' => 'Payment has already been collected.',
+                ], 409);
+            }
+
+            if ($payment->status !== 'pending') {
+                return response()->json([
+                    'message' => 'Only pending payments can be collected.',
+                ], 422);
+            }
+
+            $payment->update([
+                'status' => 'paid',
+                'paid_at' => now(),
+            ]);
+
+            return response()->json([
+                'message' => 'Cash payment collected successfully.',
+                'data' => $payment->fresh(),
+            ], 200);
+        });
+    }
+
 }

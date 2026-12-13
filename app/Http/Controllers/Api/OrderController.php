@@ -10,6 +10,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use App\Models\Payment;
+use Illuminate\Database\QueryException;
 
 class OrderController extends Controller
 {
@@ -142,6 +144,92 @@ class OrderController extends Controller
             'data' => $order
         ], 200);
     }
+
+
+// 5. Create payment for an order
+
+public function createPayment(Request $request, int $id)
+{
+    $user = $this->authenticatedUser($request);
+
+    $validated = $request->validate([
+        'amount' => 'required|numeric|min:0.01',
+        'method' => 'required|in:cash,card,online',
+    ]);
+
+    try {
+        return DB::transaction(function () use ($validated, $user, $id) {
+
+            $order = Order::where('customer_id', $user->id)
+                ->whereKey($id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if (Payment::where('order_id', $order->id)->exists()) {
+                return response()->json([
+                    'message' => 'Payment already exists for this order.'
+                ], 409);
+            }
+
+            $orderAmount = (int) round((float) $order->total_amount * 100);
+            $paymentAmount = (int) round((float) $validated['amount'] * 100);
+
+            if ($orderAmount !== $paymentAmount) {
+                return response()->json([
+                    'message' => 'Payment amount must match the order total.',
+                    'order_total' => $order->total_amount,
+                ], 422);
+            }
+
+            $payment = Payment::create([
+                'order_id' => $order->id,
+                'paid_by' => $user->id,
+                'amount' => $order->total_amount,
+                'method' => $validated['method'],
+                'status' => 'pending',
+            ]);
+
+            return response()->json([
+                'message' => 'Payment created successfully.',
+                'data' => $payment,
+            ], 201);
+        });
+
+    } catch (QueryException $e) {
+
+        // Handle duplicate payment constraint
+        if (($e->errorInfo[1] ?? null) === 1062) {
+            return response()->json([
+                'message' => 'Payment already exists for this order.'
+            ], 409);
+        }
+
+        throw $e;
+    }
+}
+
+// 6. Show payment status for an order
+public function showPayment(Request $request, int $id)
+{
+    $user = $this->authenticatedUser($request);
+
+    $order = Order::where('customer_id', $user->id)
+        ->findOrFail($id);
+
+    $payment = Payment::where('order_id', $order->id)->first();
+
+    if (!$payment) {
+        return response()->json([
+            'message' => 'No payment found for this order.',
+            'data' => null,
+        ], 404);
+    }
+
+    return response()->json([
+        'message' => 'Payment retrieved successfully.',
+        'data' => $payment,
+    ], 200);
+}
 
     // 4. Cancel an order
     public function cancel(Request $request, int $id)

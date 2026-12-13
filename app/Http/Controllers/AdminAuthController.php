@@ -104,6 +104,90 @@ class AdminAuthController extends Controller
         ], 201);
     }
 
+    public function getDeliveries()
+{
+    $deliveries = User::where('role', 'delivery')
+        ->select(
+            'id',
+            'name',
+            'email',
+            'phone',
+            'role',
+            'created_at'
+        )
+        ->latest()
+        ->paginate(10);
+
+    return response()->json([
+        'status' => true,
+        'message' => 'Deliveries retrieved successfully',
+        'data' => $deliveries
+    ]);
+}
+    public function updateDelivery(Request $request, int $id)
+{
+    $delivery = User::where('role', 'delivery')->findOrFail($id);
+
+    $data = $request->validate([
+        'name' => 'sometimes|required|string|max:255',
+        'email' => 'sometimes|required|email|unique:users,email,' . $id,
+        'phone' => 'sometimes|required|string|max:20',
+        'password' => 'sometimes|required|string|min:8',
+    ]);
+
+    if (isset($data['password'])) {
+        $data['password'] = Hash::make($data['password']);
+    }
+
+    $delivery->update($data);
+
+    return response()->json([
+        'status' => true,
+        'message' => 'Delivery updated successfully',
+        'data' => $delivery
+    ]);
+}
+public function deleteDelivery(int $id)
+{
+    $delivery = User::where('role', 'delivery')->findOrFail($id);
+
+    $delivery->delete();
+
+    return response()->json([
+        'status' => true,
+        'message' => 'Delivery deleted successfully'
+    ]);
+}
+
+
+public function getUsers()
+{
+    $users = User::where('role', 'user')
+        ->select(
+            'id',
+            'name',
+            'email',
+            'phone',
+            'role',
+            'created_at'
+        )
+        ->latest()
+        ->paginate(10);
+
+    return response()->json([
+        'status' => true,
+        'message' => 'Users retrieved successfully',
+        'data' => $users
+    ]);
+}
+
+
+
+
+
+
+
+
     // Admin Logout
     public function adminLogout(Request $request)
     {
