@@ -13,6 +13,8 @@ use App\Http\Controllers\Api\PharmacistOrderController;
 use App\Http\Controllers\Api\OrderController;
 use App\Http\Controllers\Api\DeliveryController;
 use App\Http\Controllers\Api\PaymentController;
+use App\Http\Controllers\Api\UserMedicationController;
+use App\Http\Controllers\Api\MedicationScheduleController;
 // Public Routes
 Route::post('/register', [AuthController::class, 'register']);
 Route::post('/login', [AuthController::class, 'login']);
@@ -63,6 +65,14 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/family-members/{familyMember}/link', [FamilyMemberController::class, 'link']);
     Route::patch('/family-members/{familyMember}/notify', [FamilyMemberController::class, 'notify']);
 
+// User Medications Routes
+Route::get('/user-medications', [UserMedicationController::class, 'index']);
+Route::post('/user-medications', [UserMedicationController::class, 'store']);
+Route::put('/user-medications/{id}', [UserMedicationController::class, 'update']);
+Route::delete('/user-medications/{id}', [UserMedicationController::class, 'destroy']);
+Route::patch('/user-medications/{id}/refill', [UserMedicationController::class, 'refill']);;
+
+
     // Admin Routes
     Route::middleware('is_admin')->prefix('admin')->group(function () {
 
@@ -87,6 +97,14 @@ Route::get('/admin/users', [AdminAuthController::class, 'getUsers']);
         Route::post('/medicines', [MedicineController::class, 'store']);
         Route::put('/medicines/{medicine}', [MedicineController::class, 'update']);
         Route::delete('/medicines/{medicine}', [MedicineController::class, 'destroy']);
+
+// Medication Schedules Routes
+Route::post('/user-medications/{id}/schedules',[MedicationScheduleController::class, 'store']);
+// Update and Delete Medication Schedules
+Route::put('/schedules/{id}', [MedicationScheduleController::class, 'update']);
+Route::delete('/schedules/{id}', [MedicationScheduleController::class, 'destroy']);
+// Today's Medication Doses
+Route::get('/doses/today', [MedicationScheduleController::class, 'today']);
 
         // Pharmacist Orders
         Route::get('/pharmacist/orders', [PharmacistOrderController::class, 'index']);
