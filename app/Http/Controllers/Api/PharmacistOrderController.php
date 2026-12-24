@@ -27,11 +27,11 @@ class PharmacistOrderController extends Controller
         ], 200);
     }
 
-public function confirm($id)
+public function confirm(Request $request, $id)
 {
     $order = $this->orderStatusService->confirmOrder(
         $id,
-        auth()->id()
+        $request->user()->id
     );
 
     return response()->json([
@@ -40,9 +40,12 @@ public function confirm($id)
     ], 200);
 }
 
-public function prepare($id)
+public function prepare(Request $request, $id)
 {
-    $order = $this->orderStatusService->prepareOrder($id);
+    $order = $this->orderStatusService->prepareOrder(
+        $id,
+        $request->user()->id
+    );
 
     return response()->json([
         'message' => 'Order moved to preparing successfully',

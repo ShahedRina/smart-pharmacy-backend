@@ -28,4 +28,8 @@ class MedicationLog extends Model
     {
         return $this->belongsTo(User::class, 'logged_by');
     }
+    protected $casts = [
+    'scheduled_at' => 'datetime',
+    'logged_at' => 'datetime',
+];
 }

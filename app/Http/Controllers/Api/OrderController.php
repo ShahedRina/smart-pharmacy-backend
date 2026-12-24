@@ -12,6 +12,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use App\Models\Payment;
 use Illuminate\Database\QueryException;
+use App\Services\OrderStatusService;
 
 class OrderController extends Controller
 {
@@ -232,26 +233,34 @@ public function showPayment(Request $request, int $id)
 }
 
     // 4. Cancel an order
-    public function cancel(Request $request, int $id)
-    {
-        $user = $this->authenticatedUser($request);
+  
+public function cancel(
+    Request $request,
+    int $id,
+    OrderStatusService $statusService
+) {
+    $user = $this->authenticatedUser($request);
 
-        $order = Order::where('customer_id', $user->id)
-            ->findOrFail($id);
+    $order = Order::where('customer_id', $user->id)
+        ->findOrFail($id);
 
-        if ($order->status !== 'pending') {
-            throw ValidationException::withMessages([
-                'status' => 'Only pending orders can be cancelled.'
-            ]);
-        }
-
-        $order->update([
-            'status' => 'cancelled'
+    if ($order->status !== 'pending') {
+        throw ValidationException::withMessages([
+            'status' => 'Only pending orders can be cancelled.'
         ]);
-
-        return response()->json([
-            'message' => 'Order cancelled successfully',
-            'data' => $order
-        ], 200);
     }
+
+    $order = $statusService->change(
+        $order,
+        'cancelled',
+        $user->id,
+        'Order cancelled by customer.'
+    );
+
+    return response()->json([
+        'message' => 'Order cancelled successfully',
+        'data' => $order
+    ], 200);
+}
+
 }

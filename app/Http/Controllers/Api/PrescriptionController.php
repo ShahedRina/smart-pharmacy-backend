@@ -8,6 +8,7 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\DB;
+use App\Services\NotificationService;
 
 class PrescriptionController extends Controller
 {
@@ -34,7 +35,7 @@ class PrescriptionController extends Controller
     $prescription = Prescription::create([
         'customer_id' => $request->user()->id,
         'family_member_id' => $validated['family_member_id'] ?? null,
-         'image_url' => Storage::disk('public')->url($path),
+        'image_url' => asset('storage/' . $path),
         'status' => 'pending',
     ]);
 
@@ -56,7 +57,7 @@ public function index(Request $request)
         'data' => $prescriptions,
     ], 200);
 }
-public function show(Request $request, $id)
+public function show(Request $request, int $id)
 {
     $prescription = Prescription::findOrFail($id);
 
@@ -94,7 +95,7 @@ public function pharmacistIndex(Request $request)
         'data' => $prescriptions,
     ], 200);
 }
-public function review(Request $request, $id)
+public function review(Request $request, int $id)
 {
     $validated = $request->validate([
         'status' => [
@@ -125,6 +126,22 @@ public function review(Request $request, $id)
             'review_notes' => $validated['review_notes'] ?? null,
             'pharmacist_id' => $request->user()->id,
         ]);
+
+        $customer = \App\Models\User::findOrFail(
+            $prescription->customer_id
+        );
+
+        NotificationService::send(
+            $customer,
+            'prescription_' . $validated['status'],
+            $validated['status'] === 'approved'
+                ? 'Prescription Approved'
+                : 'Prescription Rejected',
+            $validated['status'] === 'approved'
+                ? 'Your prescription has been approved.'
+                : 'Your prescription has been rejected. ' . ($validated['review_notes'] ?? ''),
+            $prescription->id
+        );
 
         return response()->json([
             'message' => 'Prescription reviewed successfully.',
