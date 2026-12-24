@@ -39,4 +39,13 @@ class UserMedicationPolicy
     {
         return $this->canManage($user, $medication);
     }
+
+    public function logDose(User $user, UserMedication $medication): bool
+{
+    return $this->canManage($user, $medication);
+}
+public function viewAdherence(User $user, UserMedication $medication): bool
+{
+    return $this->canManage($user, $medication);
+}
 }

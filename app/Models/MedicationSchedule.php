@@ -19,9 +19,17 @@ class MedicationSchedule extends Model
         'days_of_week',
     ];
 
-    protected $casts = [
-        'days_of_week' => 'array',
-    ];
+ public function getDaysOfWeekAttribute($value): array
+{
+    return $value ? explode(',', $value) : [];
+}
+
+public function setDaysOfWeekAttribute($value): void
+{
+    $this->attributes['days_of_week'] = is_array($value)
+        ? implode(',', $value)
+        : $value;
+}
 
    public function userMedication()
 {

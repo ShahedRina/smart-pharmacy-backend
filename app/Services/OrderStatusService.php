@@ -9,7 +9,7 @@ use Illuminate\Validation\ValidationException;
 
 class OrderStatusService
 {
-    // Change order status and save status history
+    // Change order status, save history and send notification
     public function change(
         Order $order,
         string $newStatus,
@@ -40,23 +40,6 @@ class OrderStatusService
 
             $currentStatus = $order->status;
 
-            // Record the initial pending status
-            if (
-                $currentStatus === 'pending' &&
-                $newStatus === 'pending' &&
-                !$order->statusHistory()->exists()
-            ) {
-                $order->statusHistory()->create([
-                    'changed_by' => $changedBy,
-                    'status' => $newStatus,
-                    'note' => $note,
-                    'changed_at' => now(),
-                ]);
-
-                return $order;
-            }
-
-            // Validate status transition
             if (
                 !isset($allowedTransitions[$currentStatus]) ||
                 !in_array(
@@ -80,6 +63,29 @@ class OrderStatusService
                 'note' => $note,
                 'changed_at' => now(),
             ]);
+
+            // Get customer
+            $customer = User::findOrFail($order->customer_id);
+
+            // Prepare notification body
+            $body = "Your order #{$order->id} status changed to {$newStatus}.";
+
+            // Include OTP when order is picked up
+            if (
+                $newStatus === 'out_for_delivery' &&
+                $order->delivery_otp
+            ) {
+                $body .= " Your delivery OTP is: {$order->delivery_otp}";
+            }
+
+            // Send notification
+            NotificationService::send(
+                $customer,
+                'order_status',
+                'Order Status Updated',
+                $body,
+                $order->id
+            );
 
             return $order->fresh();
         });
@@ -109,15 +115,19 @@ class OrderStatusService
         }
 
         $order->update([
-            'status' => 'confirmed',
             'pharmacist_id' => $pharmacistId
         ]);
 
-        return $order;
+        return $this->change(
+            $order,
+            'confirmed',
+            $pharmacistId,
+            'Order confirmed by pharmacist.'
+        );
     }
 
     // Prepare order
-    public function prepareOrder(int $orderId)
+    public function prepareOrder(int $orderId, int $pharmacistId)
     {
         $order = Order::findOrFail($orderId);
 
@@ -127,11 +137,12 @@ class OrderStatusService
             ]);
         }
 
-        $order->update([
-            'status' => 'preparing'
-        ]);
-
-        return $order;
+        return $this->change(
+            $order,
+            'preparing',
+            $pharmacistId,
+            'Order preparation started.'
+        );
     }
 
     // Assign delivery agent

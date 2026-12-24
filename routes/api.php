@@ -1,4 +1,3 @@
-
 <?php
 
 use Illuminate\Support\Facades\Route;
@@ -8,6 +7,7 @@ use App\Http\Controllers\Api\CategoryController;
 use App\Http\Controllers\Api\MedicineController;
 use App\Http\Controllers\Api\ProfileController;
 use App\Http\Controllers\Api\AddressController;
+use App\Http\Controllers\Api\PrescriptionController;
 use App\Http\Controllers\Api\FamilyMemberController;
 use App\Http\Controllers\Api\PharmacistOrderController;
 use App\Http\Controllers\Api\OrderController;
@@ -15,6 +15,9 @@ use App\Http\Controllers\Api\DeliveryController;
 use App\Http\Controllers\Api\PaymentController;
 use App\Http\Controllers\Api\UserMedicationController;
 use App\Http\Controllers\Api\MedicationScheduleController;
+use App\Http\Controllers\Api\MedicationLogController;
+use App\Http\Controllers\Api\NotificationController;
+use App\Http\Controllers\Api\AdminAccountController;
 // Public Routes
 Route::post('/register', [AuthController::class, 'register']);
 Route::post('/login', [AuthController::class, 'login']);
@@ -44,6 +47,30 @@ Route::middleware('auth:sanctum')->group(function () {
     [OrderController::class, 'showPayment']
 );
 
+// Prescriptions Routes - Customer
+Route::post('/prescriptions', [PrescriptionController::class, 'store']);
+Route::get('/prescriptions', [PrescriptionController::class, 'index']);
+Route::get('/prescriptions/{id}', [PrescriptionController::class, 'show']);
+
+// Pharmacist Prescriptions Routes
+Route::middleware('is_admin')
+    ->prefix('pharmacist')
+    ->group(function () {
+
+        Route::get('/prescriptions', [
+            PrescriptionController::class,
+            'pharmacistIndex'
+        ]);
+
+        Route::patch('/prescriptions/{id}/review', [
+            PrescriptionController::class,
+            'review'
+        ]);
+
+    });
+
+
+
     // Profile Routes
     Route::get('/me', [ProfileController::class, 'show']);
     Route::put('/me', [ProfileController::class, 'update']);
@@ -72,8 +99,21 @@ Route::put('/user-medications/{id}', [UserMedicationController::class, 'update']
 Route::delete('/user-medications/{id}', [UserMedicationController::class, 'destroy']);
 Route::patch('/user-medications/{id}/refill', [UserMedicationController::class, 'refill']);;
 
+Route::patch(
+    '/medication-logs/{id}',
+    [MedicationLogController::class, 'update']
+);
+Route::get('/user-medications/{id}/adherence', [UserMedicationController::class, 'adherence']);
+   // Notifications
+Route::get('/notifications', [NotificationController::class, 'index']);
+Route::get('/notifications/unread-count', [NotificationController::class, 'unreadCount']);
+Route::patch('/notifications/read-all', [NotificationController::class, 'markAllAsRead']);
 
-    // Admin Routes
+Route::patch('/notifications/{id}/read', [NotificationController::class, 'markAsRead']);
+
+
+
+// Admin Routes
     Route::middleware('is_admin')->prefix('admin')->group(function () {
 
         Route::post('/admins', [AdminAuthController::class, 'createAdmin']);
@@ -83,6 +123,12 @@ Route::patch('/user-medications/{id}/refill', [UserMedicationController::class, 
         Route::post('/delivery', [AdminAuthController::class, 'createDelivery']);
         Route::get('/admin/delivery', [AdminAuthController::class, 'getDeliveries']);
 
+        // Admin Accounts
+Route::get('/accounts', [AdminAccountController::class, 'index']);
+Route::get('/accounts/{id}', [AdminAccountController::class, 'show']);
+
+// Admin Statistics
+Route::get('/stats', [AdminAccountController::class, 'stats']);
         // Admin - Users Management
 Route::get('/admin/users', [AdminAuthController::class, 'getUsers']);
         
@@ -116,6 +162,7 @@ Route::get('/doses/today', [MedicationScheduleController::class, 'today']);
     });
 
 
+
 // Delivery Routes
 Route::middleware('role:delivery')->group(function () {
 
@@ -125,13 +172,12 @@ Route::middleware('role:delivery')->group(function () {
 
     Route::post('/delivery/orders/{id}/deliver', [DeliveryController::class, 'deliver']);
 
+    // PAY-4: Cash collection by delivery agent
+    Route::patch('/delivery/orders/{id}/collect', [DeliveryController::class, 'collect']);
+
 });
 
-    // User Routes
-    Route::middleware('role:user')->group(function () {
-   
-       
-        Route::patch('/delivery/orders/{id}/collect', [DeliveryController::class, 'collect']);
-    });
+
+
 
 });

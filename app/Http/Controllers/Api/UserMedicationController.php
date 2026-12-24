@@ -8,6 +8,7 @@ use App\Models\FamilyMember;
 use App\Models\Prescription;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use App\Models\MedicationLog;
 
 class UserMedicationController extends Controller
 {
@@ -202,6 +203,58 @@ Gate::authorize('delete', $medication);
             'data' => $medication->fresh()->load('medicine')
         ], 200);
     }
+
+
+// GET /api/user-medications/{id}/adherence
+public function adherence(Request $request, int $id)
+{
+    $medication = UserMedication::findOrFail($id);
+
+    Gate::authorize('viewAdherence', $medication);
+
+    $data = $request->validate([
+        'from' => 'nullable|date',
+        'to' => 'nullable|date|after_or_equal:from',
+    ]);
+
+    $logsQuery = MedicationLog::whereHas('schedule', function ($query) use ($id) {
+        $query->where('user_medication_id', $id);
+    });
+
+    if (!empty($data['from'])) {
+        $logsQuery->where('scheduled_at', '>=', $data['from'] . ' 00:00:00');
+    }
+
+    if (!empty($data['to'])) {
+        $logsQuery->where('scheduled_at', '<=', $data['to'] . ' 23:59:59');
+    }
+
+    $logs = $logsQuery->get();
+
+    $taken = $logs->where('status', 'taken')->count();
+    $skipped = $logs->where('status', 'skipped')->count();
+    $missed = $logs->where('status', 'missed')->count();
+
+    $total = $taken + $skipped + $missed;
+
+    $adherence = $total > 0
+        ? round(($taken / $total) * 100, 2)
+        : 0;
+
+    return response()->json([
+        'status' => true,
+        'message' => 'Medication adherence report retrieved successfully',
+        'data' => [
+            'medication_id' => $id,
+            'taken' => $taken,
+            'skipped' => $skipped,
+            'missed' => $missed,
+            'total' => $total,
+            'adherence_percentage' => $adherence,
+        ]
+    ], 200);
+}
+
 
 
 }
